@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Search, ShieldCheck, Truck, FileText, Thermometer, BadgeCheck, ArrowRight } from 'lucide-react';
 import type { HalalProduct } from '@/lib/halal-data';
+import { useLang } from '@/app/ClientProviders';
+import { UI_TEXT } from '@/lib/i18n';
 
 const CATEGORIES = [
   { label: '全部清真品类', q: '' },
@@ -23,6 +25,8 @@ const FIVE_PORTALS = [
 ];
 
 export default function HomePage() {
+  const { lang } = useLang();
+  const t = UI_TEXT[lang];
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState<HalalProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,13 +55,13 @@ export default function HomePage() {
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-emerald-50 backdrop-blur">
             <ShieldCheck className="h-4 w-4 text-amber-300" />
-            MoR 零库存直营 · 3PL 验货仓 · 100% 清真合规闸门
+            {t.heroBadge}
           </span>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            HALAITRADE 全球清真食品跨境直采平台
+            {t.heroTitle}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-emerald-100 sm:text-base">
-            平台作为法律卖方统一签约与质检，支持 AI 双代理智能议价、目的港清真互认核验与全程冷链 IoT 监控。
+            {t.heroDesc}
           </p>
 
           {/* Search Bar */}
@@ -96,7 +100,7 @@ export default function HomePage() {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
               <Search className="h-4 w-4" />
-              搜索直采
+              {t.searchBtn}
             </button>
           </form>
         </div>

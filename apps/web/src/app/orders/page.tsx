@@ -33,6 +33,23 @@ export default function OrdersPage() {
 
   const advanceOrder = async (order: LiveMorOrder, toState: string, actorId: number) => {
     setFeedback('');
+    if (toState === 'escrowed') {
+      const payRes = await fetch('/api/payment/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.id,
+          orderAmount: order.total_amount_usd,
+          method: hideCrypto ? 'fiat_card' : order.currency,
+        }),
+      });
+      const payData = await payRes.json();
+      if (!payRes.ok) {
+        setFeedback(`⚠️ 支付拦截：${payData.message}`);
+        return;
+      }
+    }
+
     const res = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
