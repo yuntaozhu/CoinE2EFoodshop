@@ -1,0 +1,11 @@
+[project]
+name = "halaitrade-mor-api"
+version = "1.1.0"
+description = "HALAITRADE MoR Order State Machine & Halal Compliance Gate"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "pydantic>=2.9.0",
+    "uvicorn>=0.32.0",
+    "psycopg[binary]>=3.2.0",
+]
