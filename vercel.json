@@ -1,18 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd apps/web && npm run build",
-  "installCommand": "cd apps/web && npm install",
-  "outputDirectory": "apps/web/.next",
-  "framework": "nextjs",
   "services": {
     "web": {
-      "entrypoint": "apps/web"
+      "root": "apps/web",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "mor-api",
+          "format": "url",
+          "env": "MOR_API_URL"
+        }
+      ]
     },
     "mor-api": {
-      "entrypoint": "apps/api",
-      "routePrefix": "/api/mor"
+      "root": "apps/api",
+      "entrypoint": "index:app"
     }
   },
+  "rewrites": [
+    { "source": "/api/mor/(.*)", "destination": { "service": "mor-api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
   "crons": [
     {
       "path": "/api/cron/halal-expiry-check",
