@@ -28,6 +28,7 @@ class CreateOrderReq(BaseModel):
     parent_order_id: Optional[int] = None
     currency: str = "fiat_card"
     site_id: str = "halal"
+    idempotency_key: Optional[str] = None
 
 
 class TransitionReq(BaseModel):
@@ -103,10 +104,26 @@ def create_order(req: CreateOrderReq):
         raise HTTPException(status_code=e.status_code, detail={"message": e.detail})
 
 
+@app.get("/api/mor/orders/{sale_order_id}/pnl")
+def get_order_pnl(sale_order_id: int):
+    try:
+        return {"ok": True, "pnl": engine.get_order_pnl(sale_order_id)}
+    except MorStateError as e:
+        raise HTTPException(status_code=e.status_code, detail={"message": e.detail})
+
+
 @app.get("/api/mor/orders/{order_id}")
 def get_order(order_id: int):
     try:
         return {"ok": True, "order": asdict(engine.get_order(order_id))}
+    except MorStateError as e:
+        raise HTTPException(status_code=e.status_code, detail={"message": e.detail})
+
+
+@app.get("/api/mor/orders/{sale_order_id}/pnl")
+def get_order_pnl(sale_order_id: int):
+    try:
+        return {"ok": True, "pnl": engine.get_order_pnl(sale_order_id)}
     except MorStateError as e:
         raise HTTPException(status_code=e.status_code, detail={"message": e.detail})
 
@@ -206,5 +223,13 @@ def create_back_to_back_purchase(sale_order_id: int, req: BackToBackPurchaseReq)
             "purchase_order": asdict(purchase_order),
             "gross_margin_usd": gross_margin_usd,
         }
+    except MorStateError as e:
+        raise HTTPException(status_code=e.status_code, detail={"message": e.detail})
+
+
+@app.get("/api/mor/orders/{sale_order_id}/pnl")
+def get_order_pnl(sale_order_id: int):
+    try:
+        return {"ok": True, "pnl": engine.get_order_pnl(sale_order_id)}
     except MorStateError as e:
         raise HTTPException(status_code=e.status_code, detail={"message": e.detail})

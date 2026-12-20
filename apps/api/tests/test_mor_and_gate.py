@@ -102,6 +102,19 @@ class TestHalalGateAndMorEngine(unittest.TestCase):
             eng.create_order("purchase", 1, 100, 8.0, "AE", created_by=101)
         self.assertEqual(ctx.exception.status_code, 400)
 
+    def test_idempotency_and_pnl(self):
+        eng = MorOrderEngine()
+        s1 = eng.create_order("sale", 1, 500, 12.8, "AE", created_by=101, idempotency_key="req-001")
+        s2 = eng.create_order("sale", 1, 500, 12.8, "AE", created_by=101, idempotency_key="req-001")
+        self.assertEqual(s1.id, s2.id)
+
+        eng.create_order("purchase", 1, 500, 9.8, "AE", created_by=202, parent_order_id=s1.id)
+        pnl = eng.get_order_pnl(s1.id)
+        self.assertEqual(pnl["sale_total_usd"], 6400.0)
+        self.assertEqual(pnl["purchase_total_usd"], 4900.0)
+        self.assertEqual(pnl["gross_margin_usd"], 1500.0)
+        self.assertTrue(pnl["is_profitable"])
+
     @unittest.skipUnless(HAS_FASTAPI, "fastapi package not installed in local python")
     def test_http_routes(self):
         client = TestClient(fastapi_app)

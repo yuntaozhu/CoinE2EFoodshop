@@ -4,20 +4,22 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X, ShieldCheck, Globe } from 'lucide-react';
 import { useLang, Lang } from '@/app/ClientProviders';
-
-const NAV_LINKS = [
-  { href: '/direct', label: '自营直采' },
-  { href: '/ai-procure', label: 'AI 一句话采购' },
-  { href: '/halal-passport', label: '清真护照' },
-  { href: '/logistics', label: '冷链物流与IoT' },
-  { href: '/contract', label: '电子合同' },
-  { href: '/orders', label: '订单中心' },
-  { href: '/blog', label: '合规资讯' },
-];
+import { UI_TEXT } from '@/lib/i18n';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { lang, setLang } = useLang();
+  const t = UI_TEXT[lang];
+
+  const navLinks = [
+    { href: '/direct', label: t.direct },
+    { href: '/ai-procure', label: t.aiProcure },
+    { href: '/halal-passport', label: t.passport },
+    { href: '/logistics', label: t.logistics },
+    { href: '/contract', label: t.contract },
+    { href: '/orders', label: t.orders },
+    { href: '/blog', label: t.blog },
+  ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-emerald-100 bg-stone-50/95 backdrop-blur">
@@ -28,12 +30,12 @@ export default function Navbar() {
           </span>
           <div className="leading-tight">
             <span className="block text-base tracking-tight">HALAITRADE</span>
-            <span className="block text-[11px] font-medium text-emerald-600">MoR 清真食品跨境直营</span>
+            <span className="block text-[11px] font-medium text-emerald-600">{t.subtitle}</span>
           </div>
         </Link>
 
         <nav className="hidden items-center gap-5 lg:flex">
-          {NAV_LINKS.map((item) => (
+          {navLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -63,13 +65,13 @@ export default function Navbar() {
             href="/wallet"
             className="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 sm:inline-block"
           >
-            钱包
+            {t.wallet}
           </Link>
           <Link
             href="/auth"
             className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
           >
-            注册 / 登录
+            {t.auth}
           </Link>
 
           <button
@@ -86,7 +88,7 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-t border-stone-200 bg-white px-4 py-3 lg:hidden">
           <div className="grid grid-cols-2 gap-2">
-            {NAV_LINKS.map((item) => (
+            {navLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

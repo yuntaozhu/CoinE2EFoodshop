@@ -49,6 +49,7 @@ class MorOrder:
     approved_by: Optional[int] = None
     requires_manual_review: bool = False
     refund_approval_pending: bool = False
+    idempotency_key: Optional[str] = None
     audit_trail: List[Dict[str, str]] = field(default_factory=list)
 
 
@@ -57,6 +58,7 @@ class MorOrderEngine:
 
     def __init__(self) -> None:
         self._orders: Dict[int, MorOrder] = {}
+        self._idempotency_index: Dict[str, int] = {}
         self._seq = 1
 
     def create_order(
@@ -70,7 +72,12 @@ class MorOrderEngine:
         parent_order_id: Optional[int] = None,
         currency: str = "fiat_card",
         site_id: str = "halal",
+        idempotency_key: Optional[str] = None,
     ) -> MorOrder:
+        if idempotency_key and idempotency_key in self._idempotency_index:
+            existing_id = self._idempotency_index[idempotency_key]
+            return self._orders[existing_id]
+
         if site_id != "halal":
             raise MorStateError(400, "仅允许 halal 站点订单进入此引擎")
         if order_type == "purchase" and parent_order_id is None:
@@ -95,10 +102,32 @@ class MorOrderEngine:
             created_by=created_by,
             currency=currency,
             requires_manual_review=(total >= 1000.0),
+            idempotency_key=idempotency_key,
         )
         self._record_audit(order, "CREATE", "inquiry", created_by)
         self._orders[oid] = order
+        if idempotency_key:
+            self._idempotency_index[idempotency_key] = oid
         return order
+
+    def get_order_pnl(self, sale_order_id: int) -> Dict[str, object]:
+        sale = self.get_order(sale_order_id)
+        if sale.order_type != "sale":
+            raise MorStateError(400, "PnL 核算仅支持 sale 销售主单")
+        purchases = [
+            o for o in self._orders.values()
+            if o.order_type == "purchase" and o.parent_order_id == sale.id
+        ]
+        total_purchase = round(sum(p.total_amount_usd for p in purchases), 2)
+        gross_margin = round(sale.total_amount_usd - total_purchase, 2)
+        return {
+            "sale_order_no": sale.order_no,
+            "sale_total_usd": sale.total_amount_usd,
+            "purchase_count": len(purchases),
+            "purchase_total_usd": total_purchase,
+            "gross_margin_usd": gross_margin,
+            "is_profitable": gross_margin >= 0,
+        }
 
     def get_order(self, order_id: int) -> MorOrder:
         if order_id not in self._orders:
