@@ -1,0 +1,118 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { Menu, X, ShieldCheck, Globe } from 'lucide-react';
+import { useLang, Lang } from '@/app/ClientProviders';
+
+const NAV_LINKS = [
+  { href: '/direct', label: '自营直采' },
+  { href: '/ai-procure', label: 'AI 一句话采购' },
+  { href: '/halal-passport', label: '清真护照' },
+  { href: '/logistics', label: '冷链物流与IoT' },
+  { href: '/contract', label: '电子合同' },
+  { href: '/orders', label: '订单中心' },
+  { href: '/blog', label: '合规资讯' },
+];
+
+export default function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { lang, setLang } = useLang();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-emerald-100 bg-stone-50/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 font-bold text-emerald-800">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <div className="leading-tight">
+            <span className="block text-base tracking-tight">HALAITRADE</span>
+            <span className="block text-[11px] font-medium text-emerald-600">MoR 清真食品跨境直营</span>
+          </div>
+        </Link>
+
+        <nav className="hidden items-center gap-5 lg:flex">
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-sm font-medium text-stone-700 transition hover:text-emerald-700"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs">
+            <Globe className="h-3.5 w-3.5 text-emerald-600" />
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              className="bg-transparent text-stone-700 outline-none"
+            >
+              <option value="zh">中文</option>
+              <option value="en">EN</option>
+              <option value="ar">العربية (RTL)</option>
+            </select>
+          </div>
+
+          <Link
+            href="/wallet"
+            className="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 sm:inline-block"
+          >
+            钱包
+          </Link>
+          <Link
+            href="/auth"
+            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+          >
+            注册 / 登录
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="rounded-lg p-2 text-stone-700 hover:bg-stone-200 lg:hidden"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className="border-t border-stone-200 bg-white px-4 py-3 lg:hidden">
+          <div className="grid grid-cols-2 gap-2">
+            {NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-stone-700 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              href="/wallet"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+            >
+              稳定币钱包
+            </Link>
+            <Link
+              href="/rfq"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-50"
+            >
+              大宗询盘 (RFQ)
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

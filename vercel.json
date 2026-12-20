@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd apps/web && npm run build",
+  "installCommand": "cd apps/web && npm install",
+  "outputDirectory": "apps/web/.next",
+  "framework": "nextjs",
+  "services": {
+    "web": {
+      "entrypoint": "apps/web"
+    },
+    "mor-api": {
+      "entrypoint": "apps/api",
+      "routePrefix": "/api/mor"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/halal-expiry-check",
+      "schedule": "0 2 * * *"
+    }
+  ]
+}
