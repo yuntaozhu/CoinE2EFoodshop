@@ -1,6 +1,7 @@
-import { randomBytes, scryptSync } from 'crypto';
+import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSql } from '@/lib/db';
+import { hashPassword, signAuthToken } from '@/lib/auth';
 
 function generateWalletAddress(): string {
   return '0x' + randomBytes(20).toString('hex');
@@ -28,9 +29,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 买家自动创建 Conflux eSpace 钱包地址
     const walletAddress = role === 'buyer' ? generateWalletAddress() : body?.wallet_address || null;
-    const passwordHash = scryptSync(password, 'halaitrade-salt', 32).toString('hex');
+    const passwordHash = hashPassword(password);
 
     let userId = Math.floor(1000 + Math.random() * 9000);
     const sql = getNeonSql();
@@ -39,8 +39,10 @@ export async function POST(request: NextRequest) {
         const rows = await sql`
           INSERT INTO tradeclaw_shared.users (phone, password_hash, role, full_name, country, wallet_address)
           VALUES (${phone}, ${passwordHash}, ${role}, ${fullName}, ${country}, ${walletAddress})
-          ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name
-          RETURNING id
+          ON CONFLICT (phone) DO UPDATE
+            SET full_name = EXCLUDED.full_name,
+                password_hash = EXCLUDED.password_hash
+          RETURNING id, wallet_address
         `;
         if (rows?.[0]?.id) {
           userId = Number(rows[0].id);
@@ -50,6 +52,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const token = await signAuthToken({
+      sub: String(userId),
+      phone,
+      role,
+      wallet_address: walletAddress,
+    });
+
     const user = {
       id: userId,
       phone,
@@ -57,11 +66,10 @@ export async function POST(request: NextRequest) {
       full_name: fullName,
       country,
       wallet_address: walletAddress,
-      password_hash_prefix: passwordHash.slice(0, 8),
     };
 
     const res = NextResponse.json({ ok: true, user });
-    res.cookies.set('auth-token', `halal_${user.id}_${role}`, {
+    res.cookies.set('auth-token', token, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
