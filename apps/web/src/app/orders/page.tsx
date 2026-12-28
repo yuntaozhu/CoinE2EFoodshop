@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/app/ClientProviders';
 import type { LiveMorOrder } from '@/app/api/orders/route';
 
 const NEXT_STEP_MAP: Record<string, { label: string; to: string }> = {
@@ -16,6 +17,7 @@ const NEXT_STEP_MAP: Record<string, { label: string; to: string }> = {
 };
 
 export default function OrdersPage() {
+  const { user } = useAuth();
   const [orders, setOrders] = useState<LiveMorOrder[]>([]);
   const [hideCrypto, setHideCrypto] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -64,6 +66,8 @@ export default function OrdersPage() {
     loadOrders();
   };
 
+  const currentActorId = user?.sub ? Number(user.sub) : 202;
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -71,6 +75,7 @@ export default function OrdersPage() {
           <h1 className="text-2xl font-extrabold text-stone-900">MoR 买家订单中心</h1>
           <p className="text-xs text-stone-500">
             10 态 + 2 终态全流程追踪 · 大额订单（≥$1000）及结算受双人审批保护
+            {user ? ` · 当前登录：${user.phone}` : ''}
             {hideCrypto ? ' · 当前地区仅显示企业法币结算' : ''}
           </p>
         </div>
@@ -127,7 +132,7 @@ export default function OrdersPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => advanceOrder(o, next.to, 202)}
+                    onClick={() => advanceOrder(o, next.to, currentActorId === o.created_by ? 202 : currentActorId)}
                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
                     {next.label}

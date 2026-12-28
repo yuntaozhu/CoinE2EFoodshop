@@ -3,13 +3,17 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Wallet, ShieldAlert } from 'lucide-react';
+import { useAuth } from '@/app/ClientProviders';
 
 export default function WalletPage() {
-  const [address, setAddress] = useState<string | null>(null);
+  const { user } = useAuth();
+  const [localAddress, setLocalAddress] = useState<string | null>(null);
 
   useEffect(() => {
-    setAddress(localStorage.getItem('halal_wallet'));
+    setLocalAddress(localStorage.getItem('halal_wallet'));
   }, []);
+
+  const address = user?.wallet_address || localAddress;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -25,7 +29,10 @@ export default function WalletPage() {
         </div>
 
         <div className="mt-6 rounded-2xl bg-stone-50 p-4">
-          <p className="text-xs text-stone-500">当前绑定 Conflux eSpace (Chain ID 1030) 地址</p>
+          <p className="text-xs text-stone-500">
+            当前绑定 Conflux eSpace (Chain ID 1030) 地址
+            {user ? `（已认证用户 ${user.phone}）` : ''}
+          </p>
           <p className="mt-1 break-all font-mono text-sm font-bold text-emerald-800">
             {address || '尚未绑定（完成买家注册后将自动生成 0x 钱包地址）'}
           </p>

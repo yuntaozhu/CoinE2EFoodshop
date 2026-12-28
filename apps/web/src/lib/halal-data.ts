@@ -306,3 +306,53 @@ export async function getHalalProductById(id: string | number): Promise<HalalPro
   const all = await queryHalalProducts({ limit: 100 });
   return all.find((x) => String(x.id) === String(id)) || null;
 }
+
+export async function activateHalalProductCertificate(input: {
+  product_id: number;
+  halal_certifier: string;
+  halal_certificate_number: string;
+  halal_certificate_expiry: string;
+  halal_certificate_file_url: string;
+  actor_id: number;
+}): Promise<HalalProduct | null> {
+  const expDate = new Date(input.halal_certificate_expiry);
+  if (Number.isNaN(expDate.getTime())) {
+    throw new Error('证书有效期格式不正确');
+  }
+  const thirtyDaysLater = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const isExpiringSoon = expDate.getTime() <= thirtyDaysLater;
+
+  // 更新内存种子（供无库或缓存回退立即生效）
+  const seed = SEED_PRODUCTS.find((p) => p.id === Number(input.product_id));
+  if (seed) {
+    seed.product_type = 'direct';
+    seed.halal_certified = true;
+    seed.halal_certifier = input.halal_certifier;
+    seed.halal_certificate_number = input.halal_certificate_number;
+    seed.halal_certificate_expiry = input.halal_certificate_expiry;
+    seed.halal_certificate_file_url = input.halal_certificate_file_url;
+    seed.yellow_flag = isExpiringSoon;
+  }
+
+  if (process.env.DATABASE_URL) {
+    const sql = neon(process.env.DATABASE_URL);
+    await sql`
+      UPDATE tradeclaw_halal.products
+      SET product_type = 'direct',
+          halal_certified = TRUE,
+          halal_certifier = ${input.halal_certifier},
+          halal_certificate_number = ${input.halal_certificate_number},
+          halal_certificate_expiry = ${input.halal_certificate_expiry}::date,
+          halal_certificate_file_url = ${input.halal_certificate_file_url},
+          yellow_flag = ${isExpiringSoon},
+          updated_at = NOW()
+      WHERE id = ${Number(input.product_id)}
+    `;
+    await sql`
+      INSERT INTO tradeclaw_halal.audit_logs (actor_id, actor_role, action, entity_type, entity_id, after_state)
+      VALUES (${input.actor_id}, 'admin', 'ACTIVATE_HALAL_CERT', 'product', ${String(input.product_id)}, ${JSON.stringify({ halal_certifier: input.halal_certifier, yellow_flag: isExpiringSoon })}::jsonb)
+    `;
+  }
+
+  return getHalalProductById(input.product_id);
+}

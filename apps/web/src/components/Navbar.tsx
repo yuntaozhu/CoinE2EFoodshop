@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Menu, X, ShieldCheck, Globe } from 'lucide-react';
-import { useLang, Lang } from '@/app/ClientProviders';
+import { Menu, X, ShieldCheck, Globe, LogOut, ShieldAlert } from 'lucide-react';
+import { useLang, useAuth, Lang } from '@/app/ClientProviders';
 import { UI_TEXT } from '@/lib/i18n';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { lang, setLang } = useLang();
+  const { user, logout } = useAuth();
   const t = UI_TEXT[lang];
 
   const navLinks = [
@@ -44,6 +45,14 @@ export default function Navbar() {
               {item.label}
             </Link>
           ))}
+          {user?.role === 'admin' && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-200"
+            >
+              <ShieldAlert className="h-3.5 w-3.5" /> 运营审批台
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -67,12 +76,31 @@ export default function Navbar() {
           >
             {t.wallet}
           </Link>
-          <Link
-            href="/auth"
-            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-          >
-            {t.auth}
-          </Link>
+
+          {user ? (
+            <div className="flex items-center gap-1.5">
+              <span className="hidden rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 sm:inline-block">
+                {user.role === 'admin' ? '管理员 ' : ''}
+                {user.phone.slice(-4)}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                title="退出登录"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">退出</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/auth"
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              {t.auth}
+            </Link>
+          )}
 
           <button
             type="button"
@@ -98,12 +126,21 @@ export default function Navbar() {
                 {item.label}
               </Link>
             ))}
+            {user?.role === 'admin' && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800"
+              >
+                运营审批台
+              </Link>
+            )}
             <Link
               href="/wallet"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
             >
-              稳定币钱包
+              {t.wallet}
             </Link>
             <Link
               href="/rfq"
