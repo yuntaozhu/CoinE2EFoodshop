@@ -96,6 +96,18 @@ export default function ContractPage() {
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
             <h2 className="mt-3 text-lg font-extrabold text-stone-900">合同已正式生效</h2>
             <p className="mt-1 text-xs text-stone-500">合同编号 {contract.contract_no} · 状态 {contract.status}</p>
+            <div className="mt-4 rounded-2xl bg-stone-50 p-4 text-left text-xs text-stone-700">
+              <p><strong>法律卖方：</strong>{contract.seller_entity}</p>
+              <p><strong>买方：</strong>{contract.buyer_name}</p>
+              <p><strong>标的：</strong>{contract.product_name} · ${contract.total_usd}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="mt-5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 print:hidden"
+            >
+              打印 / 导出正式 MoR 合同 PDF
+            </button>
           </div>
         )}
       </div>

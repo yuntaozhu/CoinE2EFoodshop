@@ -165,6 +165,18 @@ export default function AdminDashboardPage() {
     loadAll();
   };
 
+  const handleInitDb = async () => {
+    setFeedback('');
+    const res = await fetch('/api/admin/db-init', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      setFeedback(`⚠️ 初始化失败：${data.message}`);
+      return;
+    }
+    setFeedback(`✅ ${data.message}（商品 ${data.products_count} 条）`);
+    loadAll();
+  };
+
   const pendingProducts = products.filter((p) => !p.sellable || p.yellow_flag);
   const saleOrders = orders.filter((o) => o.order_type === 'sale');
 
@@ -184,9 +196,18 @@ export default function AdminDashboardPage() {
                 Neon 已就绪 · 商品 {dbStatus.counts?.products} / 订单 {dbStatus.counts?.mor_orders} / 用户 {dbStatus.counts?.users}
               </span>
             ) : (
-              <span className="font-semibold text-amber-700">
-                {dbStatus.message || 'Neon 表未初始化'}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-amber-700">
+                  {dbStatus.message || 'Neon 表未初始化'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleInitDb}
+                  className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                >
+                  一键初始化 Neon
+                </button>
+              </div>
             )}
           </div>
         )}

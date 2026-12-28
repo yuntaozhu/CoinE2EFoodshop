@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSql } from '@/lib/db';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { recordMetric } from '@/lib/metrics';
 
 export interface NegotiationMessage {
   role: 'system' | 'buyer_agent' | 'platform_agent';
@@ -62,6 +64,16 @@ async function generateLlmArgument(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const clientIp = request.headers.get('x-forwarded-for') || 'unknown';
+  const rl = checkRateLimit(`neg:${clientIp}`, 15, 60_000);
+  if (!rl.allowed) {
+    recordMetric('negotiate_rate_limited', { ip: clientIp });
+    return NextResponse.json(
+      { ok: false, error: 'RATE_LIMITED', message: '请求过于频繁，请 1 分钟后再试' },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const product = body?.product || {};
@@ -182,6 +194,12 @@ export async function POST(request: NextRequest) {
         console.warn('Neon negotiation_logs fallback:', dbErr);
       }
     }
+
+    recordMetric('negotiate_completed', {
+      deal_reached: dealReached,
+      rounds,
+      llm_enabled: Boolean(process.env.OPENROUTER_API_KEY),
+    });
 
     return NextResponse.json({
       ok: true,

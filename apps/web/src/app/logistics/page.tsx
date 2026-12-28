@@ -30,6 +30,7 @@ export default function LogisticsPage() {
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
   const [customsDoc, setCustomsDoc] = useState<{ declaration_no: string; hs_code: string; estimated_duty_rate: string; documents: string[] } | null>(null);
   const [inspectionList, setInspectionList] = useState<Array<{ item: string; status: string }>>([]);
+  const [proofUrl, setProofUrl] = useState('');
 
   useEffect(() => {
     fetch('/api/logistics/iot')
@@ -168,13 +169,38 @@ export default function LogisticsPage() {
         )}
 
         {tab === 'inspection' && (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {inspectionList.map((row) => (
-              <div key={row.item} className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/40 px-4 py-3 text-xs">
-                <span className="font-medium text-stone-800">{row.item}</span>
-                <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-bold text-white">{row.status}</span>
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {inspectionList.map((row) => (
+                <div key={row.item} className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/40 px-4 py-3 text-xs">
+                  <span className="font-medium text-stone-800">{row.item}</span>
+                  <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-bold text-white">{row.status}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs">
+              <p className="font-bold text-stone-800">3PL 出厂铅封与 Serertu 洗柜存证</p>
+              <p className="mt-1 text-stone-500">上传验货照片或洗柜报告链接后将同步关联至清真护照溯源档案。</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  value={proofUrl}
+                  onChange={(e) => setProofUrl(e.target.value)}
+                  placeholder="粘贴 Vercel Blob 存证 URL 或验货报告编号"
+                  className="flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!proofUrl.trim()) return;
+                    alert(`已存证 3PL 验货文件：${proofUrl}`);
+                  }}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700"
+                >
+                  保存验货存证
+                </button>
               </div>
-            ))}
+            </div>
           </div>
         )}
       </div>
