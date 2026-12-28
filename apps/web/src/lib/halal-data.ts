@@ -224,7 +224,11 @@ function sanitizeProduct(row: Record<string, unknown>): HalalProduct | null {
     halal_certified: Boolean(row.halal_certified),
     halal_certifier: certifier,
     halal_certificate_number: row.halal_certificate_number ? String(row.halal_certificate_number) : null,
-    halal_certificate_expiry: row.halal_certificate_expiry ? String(row.halal_certificate_expiry).slice(0, 10) : null,
+    halal_certificate_expiry: row.halal_certificate_expiry
+      ? (row.halal_certificate_expiry instanceof Date
+          ? row.halal_certificate_expiry.toISOString().slice(0, 10)
+          : String(row.halal_certificate_expiry).slice(0, 10))
+      : null,
     halal_certificate_file_url: row.halal_certificate_file_url ? String(row.halal_certificate_file_url) : null,
     yellow_flag: Boolean(row.yellow_flag),
     specs_json: filterSpecs(row.specs_json as Record<string, unknown>),
