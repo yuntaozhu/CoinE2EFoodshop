@@ -4,7 +4,10 @@
     {
       "path": "/api/cron/halal-expiry-check",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/halal-market-pulse",
+      "schedule": "0 6 * * *"
     }
   ]
 }
-

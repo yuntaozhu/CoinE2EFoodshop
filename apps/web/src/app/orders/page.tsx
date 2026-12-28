@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/app/ClientProviders';
 import type { LiveMorOrder } from '@/app/api/orders/route';
+import type { CompanyQuote } from '@/app/api/company/quotes/route';
 
 const NEXT_STEP_MAP: Record<string, { label: string; to: string }> = {
   ordered: { label: '推进至待支付', to: 'pending_payment' },
@@ -19,14 +20,35 @@ const NEXT_STEP_MAP: Record<string, { label: string; to: string }> = {
 export default function OrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<LiveMorOrder[]>([]);
+  const [quotes, setQuotes] = useState<CompanyQuote[]>([]);
   const [hideCrypto, setHideCrypto] = useState(false);
   const [feedback, setFeedback] = useState('');
 
   const loadOrders = async () => {
-    const res = await fetch('/api/orders');
+    const [res, qRes] = await Promise.all([fetch('/api/orders'), fetch('/api/company/quotes')]);
     const data = await res.json();
     setOrders(data.orders || []);
     setHideCrypto(Boolean(data.hide_crypto));
+    if (qRes.ok) {
+      const qData = await qRes.json();
+      setQuotes(qData.quotes || []);
+    }
+  };
+
+  const approveCompanyQuote = async (quoteId: number) => {
+    setFeedback('');
+    const res = await fetch('/api/company/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'approve', quote_id: quoteId }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setFeedback(`⚠️ ${data.message}`);
+      return;
+    }
+    setFeedback(`✅ 企业报价单已批准，生成 MoR 销售单 ${data.order?.order_no}`);
+    loadOrders();
   };
 
   useEffect(() => {
@@ -91,6 +113,37 @@ export default function OrdersPage() {
       )}
 
       <div className="mt-6 space-y-4">
+        {quotes.length > 0 && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5">
+            <h2 className="text-sm font-extrabold text-emerald-900">企业团队采购报价审批（采购专员 → 主管批准落单）</h2>
+            <div className="mt-3 space-y-2.5">
+              {quotes.map((q) => (
+                <div key={q.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3.5 text-xs shadow-sm">
+                  <div>
+                    <p className="font-bold text-stone-900">{q.quote_no} · {q.product_name}</p>
+                    <p className="mt-0.5 text-stone-500">
+                      {q.company_name}（{q.requester_name}）· {q.quantity} 单位 × ${q.unit_price_usd} = <strong>${q.total_usd}</strong>
+                    </p>
+                  </div>
+                  {q.status === 'pending_company_approval' ? (
+                    <button
+                      type="button"
+                      onClick={() => approveCompanyQuote(q.id)}
+                      className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700"
+                    >
+                      主管批准并生成 MoR 订单
+                    </button>
+                  ) : (
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">
+                      已批准 ({q.mor_order_no})
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {orders.map((o) => {
           const next = NEXT_STEP_MAP[o.status];
           return (
